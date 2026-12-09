@@ -137,7 +137,7 @@
     desc: 'packet analyser', w: 1000, h: 620, singleton: true,
     mount(body) {
       body.innerHTML =
-        '<div class="app ws">' +
+        '<div class="app wsapp">' +
         '<div class="ws-toolbar">' +
         '<button class="btn primary" id="cap">Start capture</button>' +
         '<span class="muted">lab0</span>' +

@@ -39,6 +39,7 @@ window.Kali = window.Kali || {};
       const prevClose = win.def;
       return { term, dispose: () => clearInterval(id) };
     },
+    onFocus(win) { if (win.api && win.api.term) win.api.term.focusDom(); },
     onClose(win) { if (win.api && win.api.dispose) win.api.dispose(); }
   });
 

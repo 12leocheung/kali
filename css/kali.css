@@ -284,6 +284,7 @@ svg{display:block}
 }
 @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
 .term.sel .term-caret{display:none}
+.term:not(:focus) .term-caret{opacity:.28;animation:none}
 .p-user{color:#5fd07a}
 .p-at{color:#8b929e}
 .p-host{color:#5fd07a}
@@ -421,7 +422,7 @@ pre.out{background:#14171b;border:1px solid #282e36;border-radius:7px;padding:11
 .br-page.dark{background:#12161b;color:#d3dae3}
 
 /* ═══════════════════════ wireshark ═══════════════════════ */
-.ws{flex:1;display:flex;flex-direction:column;min-height:0;font-family:var(--font-mono);font-size:11.8px}
+.wsapp{flex:1;display:flex;flex-direction:column;min-height:0;width:100%;font-family:var(--font-mono);font-size:11.8px}
 .ws-toolbar{display:flex;gap:6px;align-items:center;padding:6px 8px;background:#1c2025;border-bottom:1px solid var(--line-soft)}
 .ws-list{flex:1;overflow-y:auto;background:#12161b}
 .ws-row{display:grid;grid-template-columns:74px 116px 132px 132px 66px 1fr;gap:6px;padding:2px 8px;border-bottom:1px solid #191d22;color:#c3cbd6;white-space:nowrap}

@@ -214,9 +214,12 @@ window.Kali = window.Kali || {};
         };
       });
     }
-    focus() {
+    focusDom() {
       this.el.focus({ preventScroll: true });
       K.Term.active = this;
+    }
+    focus() {
+      this.focusDom();
       if (this.win && K.wm && K.wm.focus) K.wm.focus(this.win);
     }
     openApp(id, opts) {
@@ -402,4 +405,20 @@ window.Kali = window.Kali || {};
     TermClass: Term
   });
   K.Term.col = (s, name) => C[name] + s + C.reset;
+
+  /* Typing always reaches the active terminal: when focus has drifted to the
+     page body (clicked the desktop, dismissed a dialog, …) keys are forwarded
+     here so the prompt stays usable without hunting for the right pixel. */
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented) return;
+    const t = K.Term.active;
+    if (!t || !t.el || !document.body.contains(t.el)) return;
+    if (K.wm && K.wm.activeWin !== t.win) return;
+    if (document.activeElement !== document.body) return;
+    if (e.ctrlKey && (e.key === 'c' || e.key === 'C')) {
+      const sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+    }
+    t.onKey(e);
+  });
 })(window.Kali);
