@@ -276,8 +276,10 @@ svg{display:block}
 .term-out{flex:1;overflow-y:auto;overflow-x:hidden;padding:9px 12px 12px;scrollbar-gutter:stable}
 .term-line{white-space:pre-wrap;word-break:break-word;min-height:1.5em}
 .term-line.ascii{color:#8fc3ff;letter-spacing:0}
-.term-input-line{display:flex;align-items:flex-start;gap:0;white-space:pre-wrap;word-break:break-word}
-.term-input{flex:1;min-width:0;word-break:break-all;white-space:pre-wrap}
+/* The prompt is two lines tall and the caret has to sit right after the last
+   typed character, so this line flows inline (not flex) and wraps naturally. */
+.term-input-line{white-space:pre-wrap;word-break:break-word}
+.term-input{word-break:break-all;white-space:pre-wrap}
 .term-caret{
   display:inline-block;width:7.6px;height:15px;background:#cfd6e0;vertical-align:text-bottom;
   animation:blink 1.1s step-end infinite;margin-left:1px;translate:0 2px;
