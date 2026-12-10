@@ -294,6 +294,22 @@
   reg('nano', async (t, a) => { t.openApp('editor', { path: a[0] || '', cwd: t.cwd }); });
   reg('vim', async (t, a) => { t.openApp('editor', { path: a[0] || '', cwd: t.cwd }); });
   reg('vi', async (t, a) => K.Term.commands.vim(t, a));
+  reg('firefox', async (t, a) => {
+    if (a.includes('--version') || a.includes('-v')) { t.writeln('Mozilla Firefox 128.4.0esr'); return; }
+    if (a.includes('--help') || a.includes('-h')) {
+      t.writeln('Usage: firefox [options] [url]\n\n  <url>              open an address or search the intranet\n  -new-tab <url>     open the URL in a new tab\n  --version          print the Firefox version');
+      return;
+    }
+    const args = a.filter((x) => x && !x.startsWith('-'));
+    const target = args.length ? args[args.length - 1] : null;
+    const win = K.wm && K.wm.windows.find((w) => w.app === 'browser');
+    if (win) {
+      if (win.minimized) K.wm.restore(win); else K.wm.focus(win);
+      if (win.api && win.api.open) win.api.open(target);
+    } else {
+      t.openApp('browser', target ? { url: target } : undefined);
+    }
+  });
 
   /* ── identity & system ────────────────────────────────────── */
   reg('whoami', async (t) => t.writeln(t.rootMode ? 'root' : t.user));

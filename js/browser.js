@@ -62,6 +62,46 @@ window.Kali = window.Kali || {};
       tags: 'tomcat manager java servlet deploy 8080 ghostcat' }
   ];
 
+  /* ── mirrored public sites ────────────────────────────────── */
+  const YT_VIDEOS = [
+    { id: 'k4L9xT2mQeA', title: 'Ethical Hacking: Where to Start in 2026', chan: 'LabSec Academy', views: '3.4M views', age: '3 weeks ago', len: '11:06', bg: 'linear-gradient(135deg,#12354f,#1f6f8b 55%,#0b1220)', tags: 'ethical hacking start beginner career kali roadmap' },
+    { id: 'q7Zb3nW8aVc', title: 'Nmap Full Course — Network Scanning from Zero', chan: 'LabSec Academy', views: '1.2M views', age: '6 months ago', len: '27:14', bg: 'linear-gradient(135deg,#3b1b1b,#8b2f2f 55%,#160909)', tags: 'nmap scanning network ports recon course' },
+    { id: 'v2Hc8mR4pLs', title: 'DVWA SQL Injection Walkthrough (Beginner to UNION)', chan: 'HackLab', views: '384K views', age: '1 year ago', len: '18:02', bg: 'linear-gradient(135deg,#25123f,#5b2a86 55%,#0c0518)', tags: 'dvwa sql injection sqli web app union database' },
+    { id: 'm9Td5xK1sQo', title: 'Metasploitable2 — Full Walkthrough', chan: 'Practical Pentest', views: '902K views', age: '2 years ago', len: '41:37', bg: 'linear-gradient(135deg,#103a2b,#1f7a55 55%,#04120c)', tags: 'metasploitable walkthrough exploit vsftpd samba root' },
+    { id: 'w3Fq7nB2dYg', title: 'Wireshark Tutorial for Beginners', chan: 'PacketPeople', views: '2.1M views', age: '3 years ago', len: '22:09', bg: 'linear-gradient(135deg,#0e2f4a,#2f7fb5 55%,#06121c)', tags: 'wireshark packets capture analysis sniffing pcap' },
+    { id: 'h6Jp2vL9eRw', title: 'How to Build a Home Pentest Lab (Kali + VirtualBox)', chan: 'LabSec Academy', views: '640K views', age: '8 months ago', len: '14:51', bg: 'linear-gradient(135deg,#2b1a3d,#7a3f9e 55%,#100816)', tags: 'lab setup virtualbox kali vm home range practice' },
+    { id: 'c1Xb8nQ5tZm', title: 'Hydra Brute Force — Practical Demo', chan: 'ReconOps', views: '210K views', age: '5 months ago', len: '9:44', bg: 'linear-gradient(135deg,#3a2a0d,#9c7a1e 55%,#120d03)', tags: 'hydra brute force passwords ssh wordlist login' },
+    { id: 'r8Wy4kD3pNv', title: 'Linux Privilege Escalation — 10 Techniques', chan: 'PrivEsc Lab', views: '1.1M views', age: '2 years ago', len: '28:33', bg: 'linear-gradient(135deg,#1d1f2b,#4a5170 55%,#08090e)', tags: 'linux privesc privilege escalation sudo suid cron root' },
+    { id: 'b5Nq9sT7cXm', title: 'SMB Enumeration with enum4linux & smbclient', chan: 'AD Attack Lab', views: '156K views', age: '7 months ago', len: '12:58', bg: 'linear-gradient(135deg,#12303a,#2f7f8f 55%,#041014)', tags: 'smb enum4linux smbclient shares active directory windows' },
+    { id: 'p4Gv6hM1zKd', title: 'Burp Suite Crash Course for Web Testing', chan: 'WebSec Weekly', views: '1.7M views', age: '1 year ago', len: '31:20', bg: 'linear-gradient(135deg,#3a1f12,#a3541f 55%,#140a04)', tags: 'burp suite web proxy intercept request testing' }
+  ];
+  const ytUri = (v) => 'https://www.youtube.com/watch?v=' + v.id;
+
+  function ytThumb(v, small) {
+    return '<div class="yt-thumb" style="background:' + v.bg + '">' +
+      (small ? '' : '<span class="tri">\u25B6</span>') +
+      '<span class="dur">' + v.len + '</span></div>';
+  }
+  function ytCard(v) {
+    return '<a class="yt-card" data-go="' + ytUri(v) + '">' + ytThumb(v, false) +
+      '<div class="yt-meta"><span class="yt-chan"></span><div>' +
+      '<div class="yt-title">' + esc(v.title) + '</div>' +
+      '<div class="yt-sub">' + esc(v.chan) + '</div>' +
+      '<div class="yt-sub">' + v.views + ' &middot; ' + v.age + '</div></div></div></a>';
+  }
+  function ytRow(v) {
+    return '<a class="yt-card sm" data-go="' + ytUri(v) + '">' + ytThumb(v, true) +
+      '<div><div class="yt-title">' + esc(v.title) + '</div>' +
+      '<div class="yt-sub">' + esc(v.chan) + ' &middot; ' + v.views + '</div></div></a>';
+  }
+  function ytSearch(q) {
+    const w = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!w.length) return [];
+    const hay = (v) => (v.title + ' ' + v.chan + ' ' + v.tags).toLowerCase();
+    const all = YT_VIDEOS.filter((v) => w.every((x) => hay(v).includes(x)));
+    return all.length ? all : YT_VIDEOS.filter((v) => w.some((x) => x.length > 2 && hay(v).includes(x)));
+  }
+
   /* ── url helpers ──────────────────────────────────────────── */
   function resolveInput(raw) {
     let s = String(raw == null ? '' : raw).trim();
@@ -751,6 +791,131 @@ window.Kali = window.Kali || {};
     };
   }
 
+  /* ── YouTube (mirrored) ──────────────────────────────────── */
+  function ytHead(q) {
+    return '<div class="yt-head"><span class="yt-logo"><span class="play">\u25B6</span>YouTube</span>' +
+      '<form class="yt-search" data-role="ytsearch"><input name="q" value="' + esc(q || '') + '" placeholder="Search" spellcheck="false" autocomplete="off"><button>Search</button></form>' +
+      '<span class="yt-avatar"></span></div>';
+  }
+  function bindYt(root, app) {
+    const f = $('[data-role=ytsearch]', root);
+    if (!f) return;
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      app.visit('https://www.youtube.com/results?search_query=' + encodeURIComponent(f.querySelector('input').value), true);
+    });
+  }
+  function pageYtHome(s, app) {
+    const chips = ['All', 'Hacking', 'Linux', 'Networking', 'Web security', 'Wireshark', 'Metasploit'];
+    return {
+      title: 'YouTube',
+      cls: 'br-yt',
+      html:
+        '<div class="site-yt">' + ytHead('') +
+        '<div class="yt-chips">' + chips.map((c) => '<a class="yt-chip" data-go="' + (c === 'All'
+          ? 'https://www.youtube.com/'
+          : 'https://www.youtube.com/results?search_query=' + encodeURIComponent(c)) + '">' + c + '</a>').join('') + '</div>' +
+        '<div class="yt-grid">' + YT_VIDEOS.map(ytCard).join('') + '</div></div>',
+      on(root) { bindYt(root, app); }
+    };
+  }
+  function pageYtResults(s, app) {
+    const q = (s.q.get('search_query') || '').trim();
+    const hits = ytSearch(q);
+    return {
+      title: q ? q + ' - YouTube' : 'YouTube',
+      cls: 'br-yt',
+      html:
+        '<div class="site-yt">' + ytHead(q) +
+        '<div class="yt-chips">' + ['All', 'Hacking', 'Linux', 'Web security'].map((c) => '<a class="yt-chip" data-go="https://www.youtube.com/results?search_query=' +
+          encodeURIComponent(c) + '">' + c + '</a>').join('') + '</div>' +
+        (hits.length
+          ? '<div class="yt-grid">' + hits.map(ytCard).join('') + '</div>'
+          : '<p class="yt-empty">No results found for &ldquo;' + esc(q) + '&rdquo;. Try <b>nmap</b>, <b>sql injection</b> or <b>wireshark</b>.</p>') +
+        '</div>',
+      on(root) { bindYt(root, app); }
+    };
+  }
+  function pageYtWatch(s, app) {
+    const v = YT_VIDEOS.find((x) => x.id === s.q.get('v'));
+    if (!v) return pageYtMissing(app);
+    const next = YT_VIDEOS.filter((x) => x !== v).slice(0, 6);
+    return {
+      title: v.title + ' - YouTube',
+      cls: 'br-yt',
+      html:
+        '<div class="site-yt">' + ytHead('') +
+        '<div class="yt-watch"><div class="yt-player">' +
+        '<div class="yt-screen" style="background:' + v.bg + '"><span class="big">\u25B6</span><span class="yt-sim">Simulated player &mdash; playback is not available</span></div>' +
+        '<h1 class="yt-h1">' + esc(v.title) + '</h1>' +
+        '<div class="yt-line">' + v.views + ' &middot; ' + v.age + '</div>' +
+        '<div class="yt-actions"><span class="yt-btn">Like 18K</span><span class="yt-btn">Dislike</span><span class="yt-btn">Share</span><span class="yt-btn">Save</span></div>' +
+        '<div class="yt-desc"><b>' + esc(v.chan) + '</b><br>Recorded in an isolated lab on 10.10.10.0/24. Nothing here targets production systems &mdash; practise on your own equipment or a range you are authorised to test.</div>' +
+        '</div><div class="yt-next"><h2 class="yt-next-h">Up next</h2>' + next.map(ytRow).join('') + '</div></div></div>',
+      on(root) { bindYt(root, app); }
+    };
+  }
+  function pageYtMissing(app) {
+    return {
+      title: 'YouTube',
+      cls: 'br-yt',
+      html: '<div class="site-yt">' + ytHead('') +
+        '<p class="yt-empty">This video isn&rsquo;t available in this mirror. <a data-go="https://www.youtube.com/">Back to the home page</a>.</p></div>',
+      on(root) { bindYt(root, app); }
+    };
+  }
+
+  /* ── Google (mirrored) ───────────────────────────────────── */
+  const G_LOGO = '<span class="g-big"><b>G</b><span class="r">o</span><span class="y">o</span><b>g</b><span class="g">l</span><span class="r">e</span></span>';
+  function gHead(q) {
+    return '<div class="g-head"><a class="g-logo" data-go="https://www.google.com/"><b>G</b><span class="r">o</span><span class="y">o</span><b>g</b><span class="g">l</span><span class="r">e</span></a>' +
+      '<form class="g-search" data-role="gsearch"><input name="q" value="' + esc(q || '') + '" spellcheck="false" autocomplete="off"><button>Search</button></form></div>';
+  }
+  function bindGoogle(root, app) {
+    const f = $('[data-role=gsearch]', root);
+    if (!f) return;
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      app.visit('https://www.google.com/search?q=' + encodeURIComponent(f.querySelector('input').value), true);
+    });
+  }
+  function pageGoogle(s, app) {
+    const q = (s.q.get('q') || '').trim();
+    if (s.path === '/search') {
+      const lab = runSearch(q);
+      const vids = ytSearch(q).slice(0, 3);
+      const total = lab.length * 127 + vids.length * 58 + 41;
+      return {
+        title: q + ' - Google Search',
+        cls: 'br-light',
+        html:
+          '<div class="site-google">' + gHead(q) +
+          '<div class="g-results">' +
+          '<p class="g-count">About ' + total.toLocaleString() + ' results (0.31 seconds) &mdash; simulated index</p>' +
+          (vids.length ? '<div class="g-videos"><h2 class="g-sub">Videos</h2>' + vids.map((v) =>
+            '<a class="g-video" data-go="' + ytUri(v) + '">' + ytThumb(v, true) +
+            '<div><span class="g-title" style="font-size:14.5px">' + esc(v.title) + '</span>' +
+            '<span class="g-snip">YouTube &middot; ' + esc(v.chan) + ' &middot; ' + v.views + '</span></div></a>').join('') + '</div>' : '') +
+          (lab.length ? lab.map((r) => '<div class="g-item"><span class="g-url">' + esc(r.url.replace(/^https?:\/\//, '')) + '</span>' +
+            '<a class="g-title" data-go="' + esc(r.url) + '">' + esc(r.title) + '</a>' +
+            '<span class="g-snip">' + esc(r.desc) + '</span></div>').join('')
+            : (vids.length ? '' : '<p class="g-snip">Your search &mdash; <b>' + esc(q) + '</b> &mdash; did not match any documents in this mirror. Try <b>dvwa</b>, <b>nmap</b> or <b>youtube</b>.</p>')) +
+          '</div></div>',
+        on(root) { bindGoogle(root, app); }
+      };
+    }
+    return {
+      title: 'Google',
+      cls: 'br-light',
+      html:
+        '<div class="site-google"><div class="g-home">' + G_LOGO +
+        '<form class="g-search" data-role="gsearch"><input name="q" spellcheck="false" autocomplete="off"><button>Google Search</button></form>' +
+        '<p class="g-snip" style="margin-top:26px">Mirrored search &mdash; indexes the lab intranet and YouTube.</p>' +
+        '</div></div>',
+      on(root) { bindGoogle(root, app); }
+    };
+  }
+
   /* ── error pages ─────────────────────────────────────────── */
   function pageNetError(s) {
     return {
@@ -759,8 +924,10 @@ window.Kali = window.Kali || {};
       html:
         '<div class="error-page"><h1>Hmm. We&rsquo;re having trouble finding that site.</h1>' +
         '<p>We can&rsquo;t connect to the server at <b>' + esc(s.host || s.href) + '</b>.</p>' +
-        '<p style="font-size:12.4px">This simulated workstation only reaches <code>10.10.10.0/24</code> and the <code>*.lab.local</code> intranet.</p>' +
-        A('http://lab.local/', 'Open the lab portal', 'btn-like') + '</div>'
+        '<p style="font-size:12.4px">This simulated workstation reaches the <code>10.10.10.0/24</code> lab, the <code>*.lab.local</code> intranet and the mirrored public sites <b>youtube.com</b> and <b>google.com</b>.</p>' +
+        '<p>' + A('http://lab.local/', 'Open the lab portal', 'btn-like') + ' ' +
+        A('https://www.youtube.com/', 'YouTube', 'btn-like') + ' ' +
+        A('https://www.google.com/', 'Google', 'btn-like') + '</p></div>'
     };
   }
 
@@ -835,6 +1002,16 @@ window.Kali = window.Kali || {};
       case '10.10.10.99':
       case 'printer.lab':
         return pagePrinter(s);
+      case 'youtube.com':
+      case 'www.youtube.com':
+      case 'm.youtube.com':
+        if (s.path === '/watch') return pageYtWatch(s, app);
+        if (s.path.startsWith('/results')) return pageYtResults(s, app);
+        if (s.path === '/' || s.path === '/index.html' || s.path.startsWith('/feed')) return pageYtHome(s, app);
+        return pageYtMissing(app);
+      case 'google.com':
+      case 'www.google.com':
+        return pageGoogle(s, app);
       default: {
         const h = LAB.hostByIp(s.host);
         if (h) return pageReset(s);
@@ -885,7 +1062,12 @@ window.Kali = window.Kali || {};
         t.scroll = 0;
         load(t, t.stack[t.idx]);
       },
-      refresh() { const t = app.activeTab(); if (t) load(t, t.stack[t.idx]); }
+      refresh() { const t = app.activeTab(); if (t) load(t, t.stack[t.idx]); },
+      open(href) {
+        const t = app.activeTab();
+        if (href) { if (t) navigate(t, href, true); else newTab(href); return; }
+        newTab(START);
+      }
     };
 
     function displayUrl(tab) {
@@ -1014,7 +1196,7 @@ window.Kali = window.Kali || {};
     urlEl.addEventListener('mousedown', (e) => { if (document.activeElement !== urlEl) { e.preventDefault(); urlEl.focus(); urlEl.select(); } });
 
     newTab(opts && opts.url ? opts.url : START);
-    return { app };
+    return { app, open(href) { app.open(href); } };
   }
 
   K.APPS.push({

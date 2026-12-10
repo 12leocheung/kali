@@ -83,7 +83,7 @@
     t.writeln(C.bold + '  Sniffing' + C.reset);
     t.writeln('  tcpdump · wireshark');
     t.writeln(C.bold + '  System' + C.reset);
-    t.writeln('  ps · top · df · free · ip · ss · apt · sudo · systemctl');
+    t.writeln('  ps · top · df · free · ip · ss · apt · sudo · systemctl · firefox');
     t.writeln('');
     t.writeln(C.yellow + '  Lab network 10.10.10.0/24 is fully simulated — no real packets leave' + C.reset);
     t.writeln(C.yellow + '  this browser tab. Only ever test systems you are authorised to test.' + C.reset);
@@ -111,6 +111,16 @@
         ['-Pn', 'Skip host discovery, treat host as up'],
         ['-oN <file>', 'Save normal output to a file'],
         ['-T<0-5>', 'Timing template (T4 = aggressive)']
+      ]
+    },
+    firefox: {
+      name: 'firefox - Mozilla Firefox web browser',
+      syn: 'firefox [options] [url]',
+      desc: 'Firefox ESR, the browser shipped with Kali. In this lab it opens the tabbed browser window: URLs resolve against the simulated 10.10.10.0/24 network, the *.lab.local intranet and a couple of mirrored public sites.',
+      opts: [
+        ['<url>', 'Open an address, or search the simulated web'],
+        ['-new-tab <url>', 'Open the URL in a new tab'],
+        ['--version', 'Print the version and exit']
       ]
     },
     msfconsole: {

@@ -40,7 +40,7 @@ Login: user **kali**, password **kali**, or just press Enter.
 | Wireless | `airmon-ng`, `airodump-ng`, `aireplay-ng`, `aircrack-ng` |
 | Sniffing | `tcpdump`, Wireshark app |
 
-**GUI apps**: Terminal, Files, Text Editor, Zenmap, Wireshark, Firefox (tabbed browser for the lab intranet: portal, wiki, DVWA with working login/SQLi/XSS/command-exec, phpMyAdmin, Tomcat, web01, gateway, printer), Lab Guide, Settings.
+**GUI apps**: Terminal, Files, Text Editor, Zenmap, Wireshark, Firefox (tabbed browser: lab intranet with portal, wiki, DVWA login/SQLi/XSS/command-exec, phpMyAdmin, Tomcat, web01, gateway and printer, plus mirrored youtube.com and google.com), Lab Guide, Settings. Open any URL from the terminal with `firefox <url>`.
 
 ## The simulated network
 
