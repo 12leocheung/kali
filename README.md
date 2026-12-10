@@ -42,6 +42,8 @@ Login: user **kali**, password **kali**, or just press Enter.
 
 **GUI apps**: Terminal, Files, Text Editor, Zenmap, Wireshark, Firefox (tabbed browser: lab intranet with portal, wiki, DVWA login/SQLi/XSS/command-exec, phpMyAdmin, Tomcat, web01, gateway and printer, plus mirrored youtube.com and google.com), Lab Guide, Settings. Open any URL from the terminal with `firefox <url>`.
 
+Real sites can't be embedded (they send `X-Frame-Options`/CSP), so the browser offers a **text version** for external addresses: it fetches the page through the public [r.jina.ai](https://r.jina.ai) reader (CORS-enabled, no backend of your own, roughly 20 pages/minute) and renders it as a readable document with working links. Scripts, media, cookies and logins are not loaded. The mirrored `youtube.com` and `google.com` pages need no network at all.
+
 ## The simulated network
 
 `10.10.10.0/24` on interface `lab0` (you are `10.10.10.42`):

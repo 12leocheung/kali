@@ -135,6 +135,131 @@ window.Kali = window.Kali || {};
     return all.length ? all : INDEX.filter((r) => words.some((w) => w.length > 2 && hay(r).includes(w)));
   }
 
+  /* ── real pages through a public reader (no backend) ─────── */
+  const READER = 'https://r.jina.ai/';
+
+  function readerInline(s) {
+    let t = esc(s);
+    t = t.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+    t = t.replace(/\[\]\([^)]*\)/g, '');
+    t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)(?:\s+[^)]*)?\)/g, (m, label, url) => '<a data-go="' + url + '">' + label + '</a>');
+    t = t.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    t = t.replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>');
+    t = t.replace(/(^|[\s(])_([^_\s][^_]*)_/g, '$1<i>$2</i>');
+    t = t.replace(/`([^`]+)`/g, '<code>$1</code>');
+    return t;
+  }
+
+  function readerMarkdown(raw) {
+    let body = String(raw || '');
+    const marker = body.indexOf('Markdown Content:');
+    if (marker >= 0) body = body.slice(marker + 17);
+    const lines = body.split(/\r?\n/);
+    const out = [];
+    let para = [];
+    let list = null;
+    let code = null;
+    const flushPara = () => {
+      if (para.length) { out.push('<p>' + readerInline(para.join(' ')) + '</p>'); para = []; }
+    };
+    const closeList = () => { if (list) { out.push('</' + list + '>'); list = null; } };
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (code !== null) {
+        if (trimmed.startsWith('```')) { out.push('<pre>' + esc(code.join('\n')) + '</pre>'); code = null; }
+        else code.push(line);
+        continue;
+      }
+      if (trimmed.startsWith('```')) { flushPara(); closeList(); code = []; continue; }
+      if (!trimmed) { flushPara(); closeList(); continue; }
+      const h = trimmed.match(/^(#{1,6})\s+(.*)$/);
+      if (h) {
+        flushPara(); closeList();
+        const lvl = Math.min(4, h[1].length + 1);
+        out.push('<h' + lvl + '>' + readerInline(h[2]) + '</h' + lvl + '>');
+        continue;
+      }
+      const li = trimmed.match(/^([-*+]|\d+[.)])\s+(.*)$/);
+      if (li) {
+        flushPara();
+        const tag = /^\d/.test(li[1]) ? 'ol' : 'ul';
+        if (list !== tag) { closeList(); out.push('<' + tag + '>'); list = tag; }
+        out.push('<li>' + readerInline(li[2]) + '</li>');
+        continue;
+      }
+      if (trimmed.startsWith('|')) {
+        flushPara(); closeList();
+        if (!/^\|[\s:|-]+\|?$/.test(trimmed)) {
+          out.push('<p class="reader-row">' + readerInline(trimmed.replace(/\|/g, ' · ').replace(/^ · | · $/g, '')) + '</p>');
+        }
+        continue;
+      }
+      if (trimmed.startsWith('>')) {
+        flushPara(); closeList();
+        out.push('<blockquote>' + readerInline(trimmed.replace(/^>\s?/, '')) + '</blockquote>');
+        continue;
+      }
+      para.push(trimmed);
+    }
+    if (code !== null) out.push('<pre>' + esc(code.join('\n')) + '</pre>');
+    flushPara(); closeList();
+    return out.join('\n');
+  }
+
+  function readerTitle(raw, href) {
+    const m = String(raw || '').match(/^Title:\s*(.+)$/m);
+    return m ? m[1].trim() : href.replace(/^https?:\/\//, '');
+  }
+
+  function readerBody(raw, href) {
+    return '<div class="reader">' +
+      '<div class="reader-banner"><span class="reader-tag">Reader</span>' +
+      '<span class="reader-src">' + esc(href.replace(/^https?:\/\//, '')) + '</span>' +
+      '<a class="reader-orig" href="' + esc(href) + '" target="_blank" rel="noopener">Open original</a></div>' +
+      '<div class="reader-body">' + readerMarkdown(raw) + '</div>' +
+      '<p class="reader-note">Text version fetched through the public r.jina.ai reader &mdash; scripts, media, cookies and logins are not loaded.</p></div>';
+  }
+
+  function readerPrompt(href) {
+    return '<div class="reader-card"><b>Load a text version of this page?</b>' +
+      '<p>The real site refuses to be embedded in another page. This fetches a readable copy through the public <code>r.jina.ai</code> reader &mdash; text and links only, no scripts, media, cookies or logins. The free reader allows about 20 pages a minute.</p>' +
+      '<button class="btn-like" data-reader="load">Load text version</button>' +
+      '<a class="reader-alt" href="' + esc(href) + '" target="_blank" rel="noopener">Open the real site in a new tab</a></div>';
+  }
+
+  function loadReader(app, root, href) {
+    const slot = $('.reader-slot', root);
+    if (!slot) return;
+    const started = Date.now();
+    slot.innerHTML = '<div class="reader-load">Fetching a text version&hellip; <span class="reader-time">0.0s</span></div>';
+    const tick = setInterval(() => {
+      const t = slot.querySelector('.reader-time');
+      if (t) t.textContent = ((Date.now() - started) / 1000).toFixed(1) + 's';
+    }, 200);
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, 25000);
+    fetch(READER + href, { signal: ctrl ? ctrl.signal : undefined, headers: { Accept: 'text/plain' } })
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then((text) => {
+        app.reader[href] = text;
+        slot.innerHTML = readerBody(text, href);
+        if (app.setTitle) app.setTitle(readerTitle(text, href));
+      })
+      .catch((err) => {
+        const msg = err && err.name === 'AbortError' ? 'the request timed out after 25s' : (err && err.message ? err.message : 'the request failed');
+        slot.innerHTML = '<div class="reader-error"><b>Could not load the text version</b>' +
+          '<p>' + esc(msg) + '. The public reader may be rate-limited (about 20 pages a minute) or the site may block it &mdash; try again in a minute.</p>' +
+          '<button class="btn-like" data-reader="retry">Try again</button></div>';
+        const btn = slot.querySelector('[data-reader=retry]');
+        if (btn) btn.addEventListener('click', () => loadReader(app, root, href));
+      })
+      .then(() => { clearInterval(tick); clearTimeout(timer); });
+  }
+
   /* ═══════════════════════ pages ═══════════════════════ */
 
   function pageStart(app) {
@@ -917,17 +1042,29 @@ window.Kali = window.Kali || {};
   }
 
   /* ── error pages ─────────────────────────────────────────── */
-  function pageNetError(s) {
+  function pageNetError(s, app) {
+    const href = s.href || ('http://' + (s.host || ''));
+    const readable = /^https?:\/\//i.test(href) && app && app.reader;
+    const cached = readable ? app.reader[href] : null;
     return {
-      title: 'Server not found',
+      title: s.host || 'Server not found',
       cls: 'br-light',
       html:
-        '<div class="error-page"><h1>Hmm. We&rsquo;re having trouble finding that site.</h1>' +
-        '<p>We can&rsquo;t connect to the server at <b>' + esc(s.host || s.href) + '</b>.</p>' +
-        '<p style="font-size:12.4px">This simulated workstation reaches the <code>10.10.10.0/24</code> lab, the <code>*.lab.local</code> intranet and the mirrored public sites <b>youtube.com</b> and <b>google.com</b>.</p>' +
-        '<p>' + A('http://lab.local/', 'Open the lab portal', 'btn-like') + ' ' +
-        A('https://www.youtube.com/', 'YouTube', 'btn-like') + ' ' +
-        A('https://www.google.com/', 'Google', 'btn-like') + '</p></div>'
+        '<div class="error-page"><h1>Hmm. We can&rsquo;t show this site here.</h1>' +
+        '<p>We can&rsquo;t open <b>' + esc(s.host || s.href) + '</b> inside the replica &mdash; live sites block being framed by another page, and a static site has no server to proxy them.</p>' +
+        (readable ? '<div class="reader-slot">' + (cached ? readerBody(cached, href) : readerPrompt(href)) + '</div>' : '') +
+        '<p style="font-size:12.4px;margin-top:22px">Mirrored inside this simulation: <b>10.10.10.0/24</b>, <code>*.lab.local</code>, <b>youtube.com</b> and <b>google.com</b>. ' +
+        A('http://lab.local/', 'Lab portal') + ' &middot; ' + A('https://www.youtube.com/', 'YouTube') + ' &middot; ' + A('https://www.google.com/', 'Google') + '</p></div>',
+      on(root) {
+        if (!readable) return;
+        if (app.autoRead && !cached) {
+          app.autoRead = false;
+          loadReader(app, root, href);
+          return;
+        }
+        const btn = $('[data-reader=load]', root);
+        if (btn) btn.addEventListener('click', () => loadReader(app, root, href));
+      }
     };
   }
 
@@ -972,7 +1109,7 @@ window.Kali = window.Kali || {};
   /* ── router ──────────────────────────────────────────────── */
   function screen(href, app) {
     const s = split(href);
-    if (!s) return pageNetError({ host: String(href), href: String(href) });
+    if (!s) return pageNetError({ host: String(href), href: String(href) }, app);
     if (s.href === START) return pageStart(app);
     if (s.port && s.port !== '80' && s.port !== '443') {
       if (s.host === '10.10.10.10' && s.port === '8080') return pageTomcat(s, app, 'web01', 'tomcat', 's3cret');
@@ -1015,7 +1152,7 @@ window.Kali = window.Kali || {};
       default: {
         const h = LAB.hostByIp(s.host);
         if (h) return pageReset(s);
-        return pageNetError(s);
+        return pageNetError(s, app);
       }
     }
   }
@@ -1048,7 +1185,7 @@ window.Kali = window.Kali || {};
     const lockEl = $('#lock', body);
 
     const app = {
-      tabs: [], active: null, seq: 0, recent: [], gw: false,
+      tabs: [], active: null, seq: 0, recent: [], gw: false, reader: {}, autoRead: false,
       dvwa: { user: null, err: '' },
       pma: { user: null, err: '' },
       tomcat: { err: {} },
@@ -1067,6 +1204,15 @@ window.Kali = window.Kali || {};
         const t = app.activeTab();
         if (href) { if (t) navigate(t, href, true); else newTab(href); return; }
         newTab(START);
+      },
+      setTitle(title) {
+        const t = app.activeTab();
+        if (!t || !title) return;
+        t.title = title;
+        t.page.title = title;
+        const label = tabsEl.querySelector('.br-tab.on .t');
+        if (label) label.textContent = title;
+        if (win && win.setTitle) win.setTitle(title + ' — Firefox ESR');
       }
     };
 
@@ -1163,7 +1309,9 @@ window.Kali = window.Kali || {};
       const a = e.target.closest('[data-go]');
       if (!a) return;
       e.preventDefault();
+      app.autoRead = !!a.closest('.reader');
       go(a.getAttribute('data-go'));
+      app.autoRead = false;
     });
     pageEl.addEventListener('scroll', () => {
       const t = app.activeTab();
